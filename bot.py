@@ -1,11 +1,11 @@
 import os
 import logging
-from aiohttp import web
+import asyncio
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, CommandHandler, ContextTypes
 
-# Setup logging
 logging.basicConfig(format='%(asctime)s - %(name)s - %(levelname)s - %(message)s', level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
 
@@ -15,7 +15,6 @@ WELCOME_TEXT = """🔔បើកអាខោនឥឡូវនេះ ថែមជ
 🔗បង្កើតអាខោន: https://t.me/SB24PT88B8169"""
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    # Create inline buttons with direct URLs
     keyboard = [
         [InlineKeyboardButton("👉 បង្កើតអាខោន (លីង 1)", url="https://t.me/SB24PT88B8168")],
         [InlineKeyboardButton("👉 បង្កើតអាខោន (លីង 2)", url="https://t.me/SB24PT88B8169")]
@@ -28,28 +27,28 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         disable_web_page_preview=True
     )
 
-# Render Free Tier requires a web server to bind to a port
-async def web_server():
-    async def handle(request):
-        return web.Response(text="Bot is running perfectly!")
-    
-    app = web.Application()
-    app.router.add_get('/', handle)
-    return app
-
-def main():
-    # 1. Initialize the bot
+async def main():
+    # 1. Build the application
     app = Application.builder().token(BOT_TOKEN).build()
     app.add_handler(CommandHandler("start", start))
 
-    # 2. CRITICAL: Delete any old webhook connections that might be causing the Conflict error
-    logging.info("Clearing old connections...")
-    app.bot.delete_webhook(drop_pending_updates=True)
+    # 2. Properly clear any old connections causing the Conflict error
+    logger.info("Clearing old Telegram connections...")
+    await app.bot.delete_webhook(drop_pending_updates=True)
+    logger.info("Connections cleared!")
 
-    # 3. Start the tiny web server for Render
-    port = int(os.environ.get("PORT", 8080))
-    logging.info(f"Starting web server on port {port}...")
-    web.run_app(web_server(), host="0.0.0.0", port=port)
+    # 3. Start polling for messages
+    logger.info("Starting bot polling...")
+    await app.initialize()
+    await app.start()
+    await app.updater.start_polling()
+    
+    # Keep the bot running forever
+    await asyncio.Event().wait()
 
 if __name__ == "__main__":
-    main()
+    try:
+        # Run the async main function
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        logger.info("Bot stopped by user.")
