@@ -11,7 +11,7 @@ WELCOME_TEXT = """🔔បើកអាខោនឥឡូវនេះ ថែមជ
 🔗បង្កើតអាខោន: https://t.me/SB24PT88B8169"""
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    # Inline button: "👉 ចុចទីនេះ" after clicking shows alert
+    # បង្កើតប៊ូតុង
     keyboard = [
         [InlineKeyboardButton("👉 ចុចទីនេះ", callback_data="user_clicked")]
     ]
@@ -25,9 +25,16 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
+    # ឆ្លើយតបបង្ហាញ Pop-up តូចមួយថាបានចុចរួចហើយ
     await query.answer(text="✅ អ្នកបានចុច!", show_alert=True)
-    # Optional: after clicking, send a follow-up message
-    # await query.message.reply_text("សូមចុចលីងខាងលើដើម្បីបង្កើតអាខោន។")
+    
+    # ផ្ញើសារថ្មីទៅកាន់ DM (ផ្ទាល់) របស់អ្នកប្រើប្រាស់ ដែលមានលីង
+    dm_text = """សូមចុចលីងខាងក្រោមដើម្បីបង្កើតអាខោន៖
+
+🔗 https://t.me/SB24PT88B8168
+🔗 https://t.me/SB24PT88B8169"""
+    
+    await query.message.reply_text(dm_text, disable_web_page_preview=True)
 
 def main():
     app = Application.builder().token(BOT_TOKEN).build()
